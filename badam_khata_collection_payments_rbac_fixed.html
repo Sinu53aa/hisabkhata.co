@@ -272,12 +272,12 @@
       <form onsubmit="handleLogin(event)" class="space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1.5" data-i18n="usernameOrEmail">Username / Member ID or Email</label>
-          <input id="loginUser" type="text" value="superadmin" autocomplete="username" required
+          <input id="loginUser" type="text" placeholder="Enter Username or Member ID" autocomplete="username" required
             class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal/30 focus:border-teal transition" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1.5" data-i18n="password">Password / PIN</label>
-          <input id="loginPass" type="password" value="super123" autocomplete="current-password" required
+          <input id="loginPass" type="password" placeholder="Enter Password / PIN" autocomplete="current-password" required
             class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal/30 focus:border-teal transition" />
         </div>
         <button type="submit" class="w-full py-3.5 rounded-xl bg-teal hover:bg-teal-dark text-white font-bold text-sm shadow-md shadow-teal/20 transition active:scale-[0.99]" data-i18n="signInBtn">
@@ -285,20 +285,6 @@
         </button>
       </form>
 
-      <!-- Demo Credentials Helper -->
-      <div class="mt-5 pt-4 border-t border-slate-100 text-xs text-slate-500 space-y-2">
-        <div class="flex items-center justify-between">
-          <span><strong class="text-slate-700">Super Admin:</strong> <code class="bg-slate-100 px-1.5 py-0.5 rounded">superadmin</code> / <code class="bg-slate-100 px-1.5 py-0.5 rounded">super123</code></span>
-          <button type="button" onclick="fillDemoCreds('superadmin', 'super123')" class="text-teal font-semibold hover:underline">Fill</button>
-        </div>
-        <div class="flex items-center justify-between">
-          <span><strong class="text-slate-700">Admin Demo:</strong> <code class="bg-slate-100 px-1.5 py-0.5 rounded">admin</code> / <code class="bg-slate-100 px-1.5 py-0.5 rounded">admin123</code></span>
-          <button type="button" onclick="fillDemoCreds('admin', 'admin123')" class="text-teal font-semibold hover:underline">Fill</button>
-        </div>
-        <p class="text-[11px] leading-relaxed text-slate-400" data-i18n="loginHint">
-          Members can log in with the username & password granted by Super Admin or an authorized Admin.
-        </p>
-      </div>
     </div>
   </div>
 
@@ -888,6 +874,36 @@
             </div>
           </div>
 
+          <!-- Super Admin Own Password & Credentials Card -->
+          <div class="bg-white rounded-2xl border border-indigo-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-navy flex items-center gap-2">
+                  <span>🔑</span> <span data-i18n="superAdminCredsTitle">Super Admin Credentials</span>
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5" data-i18n="superAdminCredsSub">
+                  Only the Super Admin can update their own username and password. Admins cannot view or change any Admin or Super Admin password.
+                </p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-extrabold self-start">SUPER ADMIN ONLY</span>
+            </div>
+            <form onsubmit="saveSuperAdminCredentials(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Super Admin Username</label>
+                <input type="text" id="saEditUsername" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-navy" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">New Super Admin Password</label>
+                <input type="text" id="saEditPassword" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-navy" />
+              </div>
+              <div>
+                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-xs transition">
+                  Update Super Admin Password
+                </button>
+              </div>
+            </form>
+          </div>
+
           <!-- Admin Accounts List -->
           <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
             <div class="flex items-center justify-between">
@@ -1054,7 +1070,7 @@
         filterRejected: 'Rejected History',
         filterAll: 'All Submissions',
         memberDirectoryTitle: 'Member Directory & Permissions',
-        memberDirectorySub: 'Add or delete members, manage English & Bengali names, login credentials, and delegate allowed member facilities.',
+        memberDirectorySub: 'Add or delete members, manage English & Bengali names, change member passwords, and delegate allowed member facilities.',
         addMemberBtn: 'Add Member',
         addMemberModalTitle: 'Add New Member',
         exportMemberCsv: 'Export CSV',
@@ -1659,11 +1675,6 @@
     /* ============================================================================
        8. AUTHENTICATION (SUPER ADMIN, ADMIN, MEMBER)
        ============================================================================ */
-    function fillDemoCreds(user, pass) {
-      document.getElementById('loginUser').value = user;
-      document.getElementById('loginPass').value = pass;
-    }
-
     async function handleLogin(e) {
       e.preventDefault();
       const userVal = document.getElementById('loginUser').value.trim();
@@ -2547,7 +2558,10 @@
     }
 
     async function saveAllMembers() {
-      if (!hasFacility('members')) return;
+      if (!isAnyAdmin() || !hasFacility('members')) {
+        showToast('Access denied: Only Super Admin or authorized Admin can modify member details and passwords.', 'error');
+        return;
+      }
       const myFacilities = getCurrentUserFacilities();
 
       document.querySelectorAll('[data-mem-en]').forEach((inp) => {
@@ -2684,8 +2698,56 @@
     /* ============================================================================
        15. SUPER ADMIN: ADMIN ACCOUNT & FACILITY PERMISSION MANAGEMENT
        ============================================================================ */
+    function saveSuperAdminCredentials(e) {
+      e.preventDefault();
+      if (!isSuperAdmin()) {
+        showToast('Access denied: Only Super Admin can change Super Admin credentials.', 'error');
+        return;
+      }
+      const newUser = document.getElementById('saEditUsername').value.trim();
+      const newPass = document.getElementById('saEditPassword').value.trim();
+      if (!newUser || !newPass) {
+        showToast('Username and password cannot be empty.', 'warning');
+        return;
+      }
+      const conflict =
+        state.admins.some((a) => a.username.toLowerCase() === newUser.toLowerCase()) ||
+        state.members.some((m) => m.username && m.username.toLowerCase() === newUser.toLowerCase());
+      if (conflict) {
+        showToast(`Username "${newUser}" is already used by an Admin or Member.`, 'error');
+        return;
+      }
+      state.superAdmin.username = newUser;
+      state.superAdmin.password = newPass;
+      saveState();
+      showToast('Super Admin username & password updated successfully.');
+    }
+
+    function updateAdminPasswordBySuperAdmin(adminId) {
+      if (!isSuperAdmin()) {
+        showToast('Access denied: Only Super Admin can change Admin passwords.', 'error');
+        return;
+      }
+      const adm = state.admins.find((a) => a.id === adminId);
+      const inp = document.getElementById(`admin-pass-input-${adminId}`);
+      if (!adm || !inp) return;
+      const newPass = inp.value.trim();
+      if (!newPass) {
+        showToast('Admin password cannot be empty.', 'warning');
+        return;
+      }
+      adm.password = newPass;
+      saveState();
+      showToast(`Password updated for Admin "${adm.displayName}".`);
+    }
+
     function renderAccessControl() {
       if (!isSuperAdmin()) return;
+      const saUserEl = document.getElementById('saEditUsername');
+      const saPassEl = document.getElementById('saEditPassword');
+      if (saUserEl) saUserEl.value = state.superAdmin.username || '';
+      if (saPassEl) saPassEl.value = state.superAdmin.password || '';
+
       const container = document.getElementById('adminsListContainer');
       const countBadge = document.getElementById('adminAccountsCountBadge');
       countBadge.textContent = `${state.admins.length} Admin${state.admins.length === 1 ? '' : 's'}`;
@@ -2721,9 +2783,17 @@
                   <span class="px-2.5 py-0.5 rounded-full bg-teal-light text-teal text-[11px] font-extrabold uppercase">Admin</span>
                   <h4 class="text-base font-extrabold text-navy">${escapeHTML(adm.displayName)}</h4>
                 </div>
-                <div class="text-xs text-slate-500 mt-1">
-                  Username: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-slate-800">${escapeHTML(adm.username)}</code> ·
-                  Password: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-slate-800">${escapeHTML(adm.password)}</code>
+                <div class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-2">
+                  <span>Username: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-slate-800">${escapeHTML(adm.username)}</code></span>
+                  <span class="inline-flex items-center gap-1">
+                    Password:
+                    <input type="text" id="admin-pass-input-${adm.id}" value="${escapeHTML(adm.password)}"
+                      class="w-28 px-2 py-0.5 rounded-lg border border-slate-300 text-xs font-bold text-navy bg-slate-50 focus:bg-white focus:outline-none focus:border-teal" />
+                    <button type="button" onclick="updateAdminPasswordBySuperAdmin('${adm.id}')"
+                      class="px-2 py-0.5 rounded-lg bg-navy hover:bg-navy-light text-white text-[11px] font-bold transition">
+                      Save
+                    </button>
+                  </span>
                 </div>
               </div>
               <button type="button" onclick="deleteAdminAccount('${adm.id}')"
@@ -3530,8 +3600,7 @@
       const payload = {
         exported_at: new Date().toISOString(),
         app: 'Badam Khata PWA (3-Tier RBAC)',
-        superAdmin: state.superAdmin,
-        admins: state.admins,
+        ...(isSuperAdmin() ? { superAdmin: state.superAdmin, admins: state.admins } : {}),
         members: state.members,
         rates: state.rates,
         entries: state.entries,
@@ -3561,8 +3630,8 @@
           if (!Array.isArray(parsed.members) || !Array.isArray(parsed.entries)) {
             throw new Error('Invalid backup structure');
           }
-          if (parsed.superAdmin) state.superAdmin = parsed.superAdmin;
-          if (Array.isArray(parsed.admins)) state.admins = parsed.admins;
+          if (isSuperAdmin() && parsed.superAdmin) state.superAdmin = parsed.superAdmin;
+          if (isSuperAdmin() && Array.isArray(parsed.admins)) state.admins = parsed.admins;
           state.members = parsed.members;
           state.entries = parsed.entries;
           if (Array.isArray(parsed.rates) && parsed.rates.length) state.rates = parsed.rates;
