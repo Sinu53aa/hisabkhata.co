@@ -1343,8 +1343,8 @@
       importBatches: [],
       importIssues: [],
       supabaseConfig: {
-        url: '',
-        anonKey: ''
+        url: 'https://pmcljrwcusoefshqgqvl.supabase.co',
+        anonKey: 'sb_publishable_gi5gGXB8Kuwf4TqCyMNMPA_bk4ig3II'
       }
     };
 
@@ -1383,7 +1383,12 @@
           entries: Array.isArray(parsed.entries) ? parsed.entries : [],
           importBatches: Array.isArray(parsed.importBatches) ? parsed.importBatches : [],
           importIssues: Array.isArray(parsed.importIssues) ? parsed.importIssues : [],
-          supabaseConfig: parsed.supabaseConfig || { url: '', anonKey: '' }
+          supabaseConfig: (parsed.supabaseConfig && parsed.supabaseConfig.url)
+            ? parsed.supabaseConfig
+            : {
+                url: 'https://pmcljrwcusoefshqgqvl.supabase.co',
+                anonKey: 'sb_publishable_gi5gGXB8Kuwf4TqCyMNMPA_bk4ig3II'
+              }
         };
       } catch (e) {
         console.error('Failed to load state:', e);
